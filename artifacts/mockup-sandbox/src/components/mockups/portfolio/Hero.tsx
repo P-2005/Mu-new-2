@@ -172,7 +172,7 @@ export function Hero() {
         style={{ ...zoomStyle, willChange: "transform" }}
       >
         <img
-          src="/locker-room.png"
+          src="/__mockup/locker-room.png"
           alt="Locker Room"
           className="w-full h-full object-cover"
           draggable={false}
