@@ -58,39 +58,6 @@ const SHIRT_ZONES = [
   { id: 5, x: 65,   y: 18, w: 12,   h: 52, cx: 71,   cy: 44 },
 ];
 
-/* Football & tech video sources (free CDN) */
-const VIDEO_PANELS = [
-  {
-    id: "v1",
-    label: "LIVE MATCH FEED",
-    sublabel: "TACTICAL CAM A",
-    src: "https://assets.mixkit.co/videos/4702/4702-720.mp4",
-    fallbackSrc: "https://assets.mixkit.co/videos/preview/mixkit-soccer-player-making-a-play-4694-large.mp4",
-    top: "8%", left: "1%", width: "22%", aspectRatio: "16/9",
-    accentColor: "#00F5FF",
-    badge: "● LIVE",
-  },
-  {
-    id: "v2",
-    label: "PERFORMANCE DATA",
-    sublabel: "BIOMETRIC FEED",
-    src: "https://assets.mixkit.co/videos/4696/4696-720.mp4",
-    fallbackSrc: "https://assets.mixkit.co/videos/preview/mixkit-football-player-making-a-move-in-training-4696-large.mp4",
-    top: "52%", left: "1%", width: "16%", aspectRatio: "4/3",
-    accentColor: "#39FF14",
-    badge: "◉ REC",
-  },
-  {
-    id: "v3",
-    label: "TECH ANALYSIS",
-    sublabel: "AI MOTION TRACK",
-    src: "https://assets.mixkit.co/videos/4694/4694-720.mp4",
-    fallbackSrc: "https://assets.mixkit.co/videos/preview/mixkit-soccer-players-training-on-the-grass-4702-large.mp4",
-    top: "52%", left: "18.5%", width: "14%", aspectRatio: "4/3",
-    accentColor: "#FF6B35",
-    badge: "▶ REPLAY",
-  },
-];
 
 /* ─── Particles ─────────────────────────────────────────────── */
 interface Particle {
@@ -102,117 +69,6 @@ const BASE_COLORS = ["#FF3EFF","#00F5FF","#FFD700","#FF6B35","#4ECDC4","#FF1493"
 
 type Phase = "idle"|"burst"|"zoom"|"fadewhite"|"section"|"sectionback"|"zoomback";
 
-/* ─── HUD scan-line overlay ─────────────────────────────────── */
-function ScanLines({ color }: { color: string }) {
-  return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 3 }}>
-      <div style={{
-        position: "absolute", inset: 0,
-        backgroundImage: `repeating-linear-gradient(0deg, transparent, transparent 3px, ${color}18 3px, ${color}18 4px)`,
-      }} />
-      {/* moving scan beam */}
-      <div style={{
-        position: "absolute", left: 0, right: 0, height: "30%",
-        background: `linear-gradient(to bottom, transparent, ${color}12, transparent)`,
-        animation: "scanBeam 3s linear infinite",
-      }} />
-    </div>
-  );
-}
-
-/* ─── Individual video panel ────────────────────────────────── */
-function VideoPanel({ panel, visible }: { panel: typeof VIDEO_PANELS[0]; visible: boolean }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [errored, setErrored] = useState(false);
-
-  useEffect(() => {
-    const v = videoRef.current;
-    if (v) { v.muted = true; v.play().catch(() => {}); }
-  }, []);
-
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: panel.top, left: panel.left, width: panel.width,
-        aspectRatio: panel.aspectRatio,
-        zIndex: 25,
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateX(0)" : "translateX(-120%)",
-        transition: "opacity 0.7s ease, transform 0.7s cubic-bezier(0.4,0,0.2,1)",
-        background: "#000",
-        border: `1px solid ${panel.accentColor}55`,
-        boxShadow: `0 0 20px ${panel.accentColor}33, inset 0 0 12px rgba(0,0,0,0.8)`,
-        overflow: "hidden",
-      }}
-    >
-      {/* Video */}
-      {!errored ? (
-        <video
-          ref={videoRef}
-          autoPlay muted loop playsInline
-          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-          onError={() => setErrored(true)}
-        >
-          <source src={panel.src} type="video/mp4" />
-          <source src={panel.fallbackSrc} type="video/mp4" />
-        </video>
-      ) : (
-        /* CSS animated fallback — football pitch aesthetic */
-        <div style={{
-          width: "100%", height: "100%",
-          background: "linear-gradient(160deg, #0a1a0a 0%, #0d2f0d 40%, #061506 100%)",
-          position: "relative", overflow: "hidden",
-        }}>
-          {/* Pitch markings */}
-          <div style={{ position: "absolute", inset: 0, border: "1px solid rgba(255,255,255,0.12)", margin: "10%" }} />
-          <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, background: "rgba(255,255,255,0.1)", transform: "translateX(-50%)" }} />
-          <div style={{ position: "absolute", left: "50%", top: "50%", width: "30%", aspectRatio: "1", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "50%", transform: "translate(-50%,-50%)" }} />
-          {/* Moving player dots */}
-          {[0,1,2,3].map(i => (
-            <div key={i} style={{
-              position: "absolute", width: 6, height: 6, borderRadius: "50%",
-              background: panel.accentColor,
-              boxShadow: `0 0 8px ${panel.accentColor}`,
-              animation: `movePlayer${i % 2 === 0 ? "A" : "B"} ${3 + i}s ease-in-out infinite alternate`,
-              top: `${20 + i * 18}%`, left: `${15 + i * 20}%`,
-            }} />
-          ))}
-        </div>
-      )}
-
-      {/* HUD scan lines */}
-      <ScanLines color={panel.accentColor} />
-
-      {/* Corner brackets */}
-      {[["top-0 left-0","border-t border-l"],["top-0 right-0","border-t border-r"],["bottom-0 left-0","border-b border-l"],["bottom-0 right-0","border-b border-r"]].map(([pos, brd], i) => (
-        <div key={i} className={`absolute w-3 h-3 ${pos} ${brd}`} style={{ borderColor: panel.accentColor, zIndex: 4 }} />
-      ))}
-
-      {/* Top label bar */}
-      <div style={{
-        position: "absolute", top: 0, left: 0, right: 0, zIndex: 5,
-        background: `linear-gradient(to bottom, rgba(0,0,0,0.85), transparent)`,
-        padding: "4px 6px", display: "flex", alignItems: "center", justifyContent: "space-between",
-      }}>
-        <div style={{ fontSize: "0.5rem", color: panel.accentColor, fontWeight: 700, letterSpacing: "0.15em" }}>{panel.label}</div>
-        <div style={{ fontSize: "0.45rem", color: panel.accentColor, fontWeight: 600, animation: "blinkBadge 1.4s step-start infinite" }}>{panel.badge}</div>
-      </div>
-
-      {/* Bottom label */}
-      <div style={{
-        position: "absolute", bottom: 0, left: 0, right: 0, zIndex: 5,
-        background: "linear-gradient(to top, rgba(0,0,0,0.85), transparent)",
-        padding: "4px 6px", display: "flex", justifyContent: "space-between", alignItems: "flex-end",
-      }}>
-        <div style={{ fontSize: "0.45rem", color: "rgba(255,255,255,0.5)", letterSpacing: "0.1em" }}>{panel.sublabel}</div>
-        <div style={{ fontSize: "0.4rem", color: "rgba(255,255,255,0.3)", fontFamily: "monospace" }}>
-          {new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /* ─── Main component ────────────────────────────────────────── */
 export function Hero() {
@@ -228,7 +84,6 @@ export function Hero() {
   const [sectionVisible, setSectionVisible] = useState(false);
 
   const heroIdle = phase === "idle" || phase === "burst";
-  const videosVisible = heroIdle;
 
   const spawnBurst = useCallback((cx: number, cy: number, count: number, colors: string[]) => {
     const canvas = canvasRef.current;
@@ -347,10 +202,6 @@ export function Hero() {
         </div>
       </div>
 
-      {/* ── VIDEO PANELS (left side) ── */}
-      {VIDEO_PANELS.map(panel => (
-        <VideoPanel key={panel.id} panel={panel} visible={videosVisible} />
-      ))}
 
       {/* ── WHITE FLASH ── */}
       <div className="absolute inset-0 pointer-events-none" style={{
@@ -454,10 +305,6 @@ export function Hero() {
 
       <style>{`
         @keyframes slideInLeft { from { opacity:0; transform:translateX(-28px); } to { opacity:1; transform:translateX(0); } }
-        @keyframes scanBeam { 0% { top: -30%; } 100% { top: 100%; } }
-        @keyframes blinkBadge { 0%,100% { opacity:1; } 50% { opacity:0.2; } }
-        @keyframes movePlayerA { from { transform:translate(0,0); } to { transform:translate(40px,20px); } }
-        @keyframes movePlayerB { from { transform:translate(0,0); } to { transform:translate(-30px,15px); } }
       `}</style>
     </div>
   );
